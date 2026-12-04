@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDUC-551DG, Εβδομάδα 11: Κουίζ αυτοαξιολόγησης</title>
+<style>
+  :root { --red:#BD081C; --dark:#262626; --grey:#595959; --light:#F2F2F2; --pink:#F7DDE0; --green:#1E6B30; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Calibri, "Segoe UI", Arial, sans-serif; color:var(--dark); background:#fff; line-height:1.5; font-size:1.05rem; }
+  header { background:var(--light); padding:1.2rem 1rem; border-bottom:4px solid var(--red); }
+  header .wrap, main { max-width:820px; margin:0 auto; }
+  header p { margin:.2rem 0; color:var(--grey); }
+  h1 { color:var(--red); font-size:1.6rem; margin:.2rem 0 .4rem; }
+  main { padding:1rem; }
+  .intro { background:var(--pink); padding:1rem 1.2rem; border-radius:8px; }
+  .progress { margin:1.2rem 0 .5rem; color:var(--grey); font-weight:bold; }
+  .bar { height:8px; background:var(--light); border-radius:4px; overflow:hidden; }
+  .bar span { display:block; height:100%; background:var(--red); width:0; transition:width .3s; }
+  fieldset { border:1px solid #ddd; border-radius:8px; padding:1rem 1.2rem; margin:1rem 0; }
+  legend { font-weight:bold; font-size:1.1rem; padding:0 .3rem; }
+  .opt { display:flex; gap:.6rem; align-items:flex-start; padding:.55rem .6rem; margin:.35rem 0; border:1px solid #ddd; border-radius:6px; cursor:pointer; }
+  .opt:hover { background:var(--light); }
+  .opt input { margin-top:.3rem; width:1.1rem; height:1.1rem; accent-color:var(--red); }
+  .opt.correct { border-color:var(--green); background:#E7F3EA; }
+  .opt.wrong { border-color:var(--red); background:var(--pink); }
+  .feedback { margin-top:.8rem; padding:.8rem 1rem; border-radius:6px; background:var(--light); }
+  .feedback strong.ok { color:var(--green); }
+  .feedback strong.no { color:var(--red); }
+  .src { color:var(--grey); font-size:.92rem; font-style:italic; margin-top:.4rem; }
+  button { font:inherit; font-weight:bold; padding:.6rem 1.2rem; border-radius:6px; border:2px solid var(--red); background:var(--red); color:#fff; cursor:pointer; margin:.3rem .4rem .3rem 0; }
+  button.secondary { background:#fff; color:var(--red); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button:focus-visible, .opt:focus-within { outline:3px solid #1F4E9A; outline-offset:2px; }
+  .result { text-align:center; padding:1.5rem; background:var(--pink); border-radius:8px; }
+  .result .score { font-size:2.6rem; font-weight:bold; color:var(--red); }
+  footer { max-width:820px; margin:2rem auto 1rem; padding:0 1rem; color:var(--grey); font-size:.9rem; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p>Πανεπιστήμιο Λευκωσίας, Σχολή Επιστημών Αγωγής, Κατεύθυνση Εκπαιδευτικής Τεχνολογίας</p>
+  <h1>EDUC-551DG, Εβδομάδα 11: Κουίζ αυτοαξιολόγησης</h1>
+  <p>Επαγγελματική μάθηση εκπαιδευτικών (07/12–11/12/2026)</p>
+</div></header>
+
+<main>
+  <div class="intro" id="intro">
+    <p><strong>Προαιρετική δραστηριότητα (δεν βαθμολογείται).</strong> Το κουίζ περιλαμβάνει 12 ερωτήσεις πολλαπλής επιλογής για τις βασικές έννοιες της εβδομάδας. Μετά από κάθε απάντηση εμφανίζεται σύντομη εξήγηση με την πηγή της. Δεν καταγράφονται ονόματα ούτε αποτελέσματα και μπορείτε να το επαναλάβετε όσες φορές θέλετε.</p>
+    <p>Προτείνουμε να το κάνετε αφού μελετήσετε την παρουσίαση «Επιμόρφωση εκπαιδευτικών – ένταξη τεχνολογιών» και τη βασική βιβλιογραφία.</p>
+    <button id="start">Έναρξη</button>
+  </div>
+
+  <section id="quiz" class="hidden" aria-live="polite">
+    <div class="progress" id="progress"></div>
+    <div class="bar" aria-hidden="true"><span id="barfill"></span></div>
+    <form id="qform" onsubmit="return false;">
+      <fieldset>
+        <legend id="qtext"></legend>
+        <div id="opts"></div>
+      </fieldset>
+      <div id="fb" class="feedback hidden" role="status"></div>
+      <button id="check" type="button" disabled>Έλεγχος απάντησης</button>
+      <button id="next" type="button" class="hidden">Επόμενη ερώτηση</button>
+    </form>
+  </section>
+
+  <section id="result" class="result hidden" aria-live="polite">
+    <p>Ολοκληρώσατε το κουίζ.</p>
+    <div class="score" id="score"></div>
+    <p id="msg"></p>
+    <button id="again">Επανάληψη του κουίζ</button>
+  </section>
+</main>
+
+<footer>
+  Το κουίζ συνοδεύει την παρουσίαση της Εβδομάδας 11 του μαθήματος EDUC-551DG «Νέες Τεχνολογίες στη Μάθηση» (Χειμερινό εξάμηνο 2026). Διδάσκουσα: Δρ Έφη Νησιφόρου.
+</footer>
+
+<script>
+const Q = [
+  { q: "Σύμφωνα με την Ertmer (1999), ποιο από τα παρακάτω αποτελεί εμπόδιο δεύτερης τάξης στην ένταξη της τεχνολογίας;",
+    o: ["Η έλλειψη εξοπλισμού στο σχολείο", "Ο περιορισμένος χρόνος για προετοιμασία", "Οι παιδαγωγικές αντιλήψεις του εκπαιδευτικού για τη διδασκαλία και τη μάθηση", "Η απουσία τεχνικής υποστήριξης"],
+    a: 2, e: "Τα εμπόδια δεύτερης τάξης είναι εσωτερικά: αντιλήψεις, στάσεις και αυτοπεποίθηση του εκπαιδευτικού. Ο εξοπλισμός, ο χρόνος και η υποστήριξη είναι εμπόδια πρώτης τάξης (εξωτερικά).", s: "Ertmer (1999), Ertmer κ.ά. (2012)" },
+  { q: "Οι Backfisch κ.ά. (2021) μελέτησαν πώς διαφέρει η ποιότητα ένταξης της τεχνολογίας από μάθημα σε μάθημα. Ποιος παράγοντας εξηγεί σε μεγάλο βαθμό αυτή τη μεταβλητότητα;",
+    o: ["Τα χρόνια διδακτικής εμπειρίας", "Η αντιλαμβανόμενη χρησιμότητα της τεχνολογίας", "Ο αριθμός των συσκευών στην τάξη", "Η ηλικία των μαθητών/τριών"],
+    a: 1, e: "Η ποιότητα της ένταξης συνδέεται κυρίως με το πόσο χρήσιμη θεωρεί ο εκπαιδευτικός την τεχνολογία για τον συγκεκριμένο διδακτικό στόχο. Γι' αυτό μια επιμόρφωση χρειάζεται να δείχνει τη χρησιμότητα, όχι μόνο τις λειτουργίες ενός εργαλείου.", s: "Backfisch κ.ά. (2021), Fütterer κ.ά. (2023)" },
+  { q: "Στην τριετή έρευνα του Francom (2020), ποιο εμπόδιο στην ένταξη της τεχνολογίας αποδείχθηκε το πιο σταθερό και επίμονο;",
+    o: ["Ο χρόνος", "Η πρόσβαση σε εργαλεία και πόρους", "Η στάση των γονέων", "Το κόστος των αδειών λογισμικού"],
+    a: 0, e: "Ο χρόνος παρέμεινε το πιο σταθερό εμπόδιο. Η πρόσβαση σε εργαλεία βελτιώθηκε, ενώ οι αντιλήψεις των εκπαιδευτικών, η επιμόρφωση και η τεχνική υποστήριξη μειώθηκαν με τον χρόνο.", s: "Francom (2020)" },
+  { q: "Ποιο είναι το βασικό μήνυμα των μελετών του Larry Cuban (1986, 1993, 2001) για την τεχνολογία στα σχολεία;",
+    o: ["Οι υπολογιστές βελτιώνουν αυτόματα τη μάθηση", "Η διάθεση εξοπλισμού από μόνη της δεν αλλάζει τις διδακτικές πρακτικές", "Οι εκπαιδευτικοί απορρίπτουν κάθε νέα τεχνολογία", "Η τεχνολογία πρέπει να αντικαταστήσει τη διδασκαλία"],
+    a: 1, e: "Ο Cuban δείχνει ότι οι εκπαιδευτικοί προσαρμόζουν την τεχνολογία στις υπάρχουσες πρακτικές τους και ότι οι μεγάλες επενδύσεις σε εξοπλισμό συχνά δεν οδηγούν σε αλλαγή της διδασκαλίας χωρίς αλλαγές στο πλαίσιο και στην υποστήριξη.", s: "Cuban (1986, 1993, 2001)" },
+  { q: "Τι δείχνει η έρευνα για τη διάκριση «ψηφιακοί αυτόχθονες / ψηφιακοί μετανάστες» (Prensky, 2001);",
+    o: ["Επιβεβαιώνει ότι οι νέοι μαθαίνουν αυτόματα με την τεχνολογία", "Η συχνή χρήση συσκευών δεν συνεπάγεται δεξιότητες αξιοποίησης της τεχνολογίας για μάθηση", "Ισχύει μόνο για την πρωτοβάθμια εκπαίδευση", "Αφορά μόνο τους εκπαιδευτικούς"],
+    a: 1, e: "Οι Kirschner και De Bruyckere (2017) χαρακτηρίζουν τη διάκριση «μύθο»: η εξοικείωση με τις συσκευές δεν ταυτίζεται με δεξιότητες μάθησης, όπως η αξιολόγηση πληροφοριών. Το ίδιο ισχύει για την ΤΝ.", s: "Prensky (2001), Kirschner & De Bruyckere (2017)" },
+  { q: "Ποιο από τα παρακάτω ΔΕΝ περιλαμβάνεται στα πέντε βασικά χαρακτηριστικά αποτελεσματικής επαγγελματικής μάθησης κατά την Desimone (2009);",
+    o: ["Εστίαση στο γνωστικό περιεχόμενο", "Ενεργητική μάθηση", "Εφάπαξ σεμινάριο με εξωτερικό εισηγητή", "Συλλογική συμμετοχή"],
+    a: 2, e: "Τα πέντε χαρακτηριστικά είναι η εστίαση στο περιεχόμενο, η ενεργητική μάθηση, η συνοχή, η επαρκής διάρκεια και η συλλογική συμμετοχή. Το εφάπαξ σεμινάριο είναι ένα από τα συνηθέστερα προβλήματα των προγραμμάτων επιμόρφωσης.", s: "Desimone (2009), Vrasidas & Glass (2007)" },
+  { q: "Οι Sims κ.ά. (2025), σε μετα-ανάλυση 104 τυχαιοποιημένων μελετών, περιγράφουν τέσσερις σκοπούς της αποτελεσματικής επαγγελματικής μάθησης. Ποιος συνδυασμός είναι σωστός;",
+    o: ["Γνώση και κατανόηση, κίνητρα και στόχοι, διδακτικές τεχνικές, ενσωμάτωση στην πράξη", "Διάλεξη, ερωτηματολόγιο, βεβαίωση, πιστοποίηση", "Εξοπλισμός, λογισμικό, υποδομή, τεχνική υποστήριξη", "Βαθμολογία, αξιολόγηση, εξέταση, κατάταξη"],
+    a: 0, e: "Τα προγράμματα είναι αποτελεσματικότερα όταν οικοδομούν γνώση, δίνουν κίνητρα και στόχους, αναπτύσσουν διδακτικές τεχνικές και υποστηρίζουν την ενσωμάτωσή τους στην καθημερινή πρακτική, ανεξάρτητα από τη μορφή τους.", s: "Sims κ.ά. (2025)" },
+  { q: "Στο μοντέλο ανεστραμμένης επιμόρφωσης (flipped PD) των Yurtseven Avci κ.ά. (2020), πώς αξιοποιείται ο χρόνος της συνάντησης;",
+    o: ["Για μια εκτενή διάλεξη με όλο το θεωρητικό υλικό", "Για ενεργητική εφαρμογή, συνεργασία και συζήτηση", "Για συμπλήρωση γραπτής εξέτασης", "Δεν υπάρχει συνάντηση, όλα γίνονται ασύγχρονα"],
+    a: 1, e: "Η γνωριμία με το περιεχόμενο γίνεται πριν από τη συνάντηση, ο χρόνος της συνάντησης αφιερώνεται στην πρακτική και τη συνεργασία, και ακολουθούν εφαρμογή στην τάξη και συνεχής υποστήριξη.", s: "Yurtseven Avci κ.ά. (2020)" },
+  { q: "Σε ποιο επίπεδο του μοντέλου αξιολόγησης του Guskey (2002) αντιστοιχεί η παρατήρηση της διδασκαλίας ενός εκπαιδευτικού μετά από μια ημερίδα;",
+    o: ["Επίπεδο 1: αντιδράσεις των συμμετεχόντων", "Επίπεδο 2: μάθηση των συμμετεχόντων", "Επίπεδο 4: χρήση των νέων γνώσεων και δεξιοτήτων", "Επίπεδο 5: μαθησιακά αποτελέσματα των μαθητών/τριών"],
+    a: 2, e: "Το τέταρτο επίπεδο εξετάζει αν οι εκπαιδευτικοί εφαρμόζουν όσα έμαθαν στην τάξη, για παράδειγμα με παρατήρηση ή αναστοχαστικό ημερολόγιο. Τα περισσότερα προγράμματα σταματούν στο πρώτο επίπεδο.", s: "Guskey (2002)" },
+  { q: "Τι προβλέπει το άρθρο 4 του Κανονισμού (ΕΕ) 2024/1689 για την ΤΝ, όπως τροποποιήθηκε το 2026 (σε ισχύ από 27/07/2026);",
+    o: ["Καταργήθηκε κάθε υποχρέωση για τον γραμματισμό στην ΤΝ", "Κάθε εκπαιδευτικός οφείλει να έχει κρατικό πιστοποιητικό ΤΝ", "Οι πάροχοι και οι φορείς εφαρμογής λαμβάνουν μέτρα για την υποστήριξη του γραμματισμού στην ΤΝ του προσωπικού τους", "Αφορά μόνο τις εταιρείες που αναπτύσσουν συστήματα ΤΝ"],
+    a: 2, e: "Το άρθρο 4 διατηρήθηκε σε αναθεωρημένη μορφή: πάροχοι και φορείς εφαρμογής, όπως ένα σχολείο που χρησιμοποιεί σύστημα ΤΝ, λαμβάνουν μέτρα για να υποστηρίξουν τον γραμματισμό στην ΤΝ του προσωπικού τους και όσων χειρίζονται τα συστήματα για λογαριασμό τους.", s: "Κανονισμός (ΕΕ) 2024/1689, όπως τροποποιήθηκε το 2026" },
+  { q: "Ποια διάσταση του πλαισίου ικανοτήτων ΤΝ της UNESCO (2024) για εκπαιδευτικούς αφορά άμεσα την επαγγελματική μάθηση των ίδιων των εκπαιδευτικών;",
+    o: ["Ανθρωποκεντρική νοοτροπία", "ΤΝ για την επαγγελματική ανάπτυξη", "Βασικές γνώσεις και εφαρμογές της ΤΝ", "Ηθική της ΤΝ"],
+    a: 1, e: "Το πλαίσιο έχει πέντε διαστάσεις και τρία επίπεδα (απόκτηση, εμβάθυνση, δημιουργία). Η διάσταση «ΤΝ για την επαγγελματική ανάπτυξη» αφορά τη χρήση της ΤΝ από τον εκπαιδευτικό για τη δική του μάθηση και εξέλιξη.", s: "Miao & Cukurova (2024), UNESCO" },
+  { q: "Σύμφωνα με τα αποτελέσματα του TALIS 2024, ποιος είναι ο συχνότερος λόγος που αναφέρουν οι εκπαιδευτικοί που δεν χρησιμοποιούν ΤΝ;",
+    o: ["Δεν διαθέτουν τις γνώσεις και τις δεξιότητες", "Το σχολείο απαγορεύει κάθε χρήση", "Οι μαθητές/τριες δεν το επιθυμούν", "Δεν υπάρχει σύνδεση στο διαδίκτυο"],
+    a: 0, e: "Περίπου τρεις στους τέσσερις εκπαιδευτικούς που δεν χρησιμοποιούν ΤΝ αναφέρουν ότι δεν έχουν τις γνώσεις και τις δεξιότητες. Στα συστήματα με την υψηλότερη χρήση, οι εκπαιδευτικοί δηλώνουν συχνότερα ότι έχουν επιμορφωθεί στην ΤΝ.", s: "OECD (2025), Results from TALIS 2024" },
+];
+
+let i = 0, score = 0, order = [];
+const $ = id => document.getElementById(id);
+const letters = ["α", "β", "γ", "δ"];
+
+function show() {
+  const item = Q[order[i]];
+  $("progress").textContent = `Ερώτηση ${i + 1} από ${Q.length}`;
+  $("barfill").style.width = `${(i / Q.length) * 100}%`;
+  $("qtext").textContent = item.q;
+  $("opts").innerHTML = "";
+  item.o.forEach((t, k) => {
+    const id = `o${k}`;
+    const lab = document.createElement("label");
+    lab.className = "opt"; lab.htmlFor = id;
+    lab.innerHTML = `<input type="radio" name="opt" id="${id}" value="${k}"><span><strong>${letters[k]})</strong> </span>`;
+    lab.querySelector("span").appendChild(document.createTextNode(t));
+    $("opts").appendChild(lab);
+  });
+  $("opts").querySelectorAll("input").forEach(r => r.addEventListener("change", () => { $("check").disabled = false; }));
+  $("fb").classList.add("hidden");
+  $("check").classList.remove("hidden"); $("check").disabled = true;
+  $("next").classList.add("hidden");
+  $("qtext").setAttribute("tabindex", "-1"); $("qtext").focus();
+}
+
+$("check").addEventListener("click", () => {
+  const item = Q[order[i]];
+  const sel = document.querySelector('input[name="opt"]:checked');
+  if (!sel) return;
+  const v = +sel.value, ok = v === item.a;
+  if (ok) score++;
+  document.querySelectorAll(".opt").forEach((l, k) => {
+    l.querySelector("input").disabled = true;
+    if (k === item.a) l.classList.add("correct");
+    else if (k === v) l.classList.add("wrong");
+  });
+  $("fb").innerHTML = "";
+  const st = document.createElement("strong");
+  st.className = ok ? "ok" : "no";
+  st.textContent = ok ? "Σωστή απάντηση. " : `Η σωστή απάντηση είναι η (${letters[item.a]}). `;
+  $("fb").appendChild(st);
+  $("fb").appendChild(document.createTextNode(item.e));
+  const s = document.createElement("div"); s.className = "src"; s.textContent = "Πηγή: " + item.s;
+  $("fb").appendChild(s);
+  $("fb").classList.remove("hidden");
+  $("check").classList.add("hidden");
+  $("next").textContent = i === Q.length - 1 ? "Εμφάνιση αποτελέσματος" : "Επόμενη ερώτηση";
+  $("next").classList.remove("hidden"); $("next").focus();
+});
+
+$("next").addEventListener("click", () => {
+  i++;
+  if (i < Q.length) show(); else finish();
+});
+
+function finish() {
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  $("score").textContent = `${score} / ${Q.length}`;
+  const p = score / Q.length;
+  $("msg").textContent = p >= 0.8
+    ? "Έχετε κατανοήσει σε μεγάλο βαθμό τις βασικές έννοιες της εβδομάδας. Μπορείτε να αξιοποιήσετε τα πλαίσια και τα ευρήματα στην πρόταση της ημερίδας σας."
+    : p >= 0.5
+      ? "Έχετε κατανοήσει αρκετές από τις βασικές έννοιες. Επανεξετάστε στην παρουσίαση τα σημεία όπου οι απαντήσεις σας διέφεραν και δοκιμάστε ξανά."
+      : "Προτείνουμε να μελετήσετε ξανά την παρουσίαση και τη βασική βιβλιογραφία της εβδομάδας και να επαναλάβετε το κουίζ.";
+  $("again").focus();
+}
+
+function start() {
+  order = Q.map((_, k) => k); i = 0; score = 0;
+  $("intro").classList.add("hidden"); $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  show();
+}
+$("start").addEventListener("click", start);
+$("again").addEventListener("click", start);
+</script>
+</body>
+</html>
