@@ -4,4 +4,4 @@
 
 - `week11/index.html`: Εβδομάδα 11, Επαγγελματική μάθηση εκπαιδευτικών (12 ερωτήσεις με ανατροφοδότηση).
 
-Δημοσίευση: Settings → Pages → Deploy from a branch → `main` / `(root)`. Διεύθυνση: https://efinisiforou.github.io/educ551/week11/
+Δημοσίευση: Settings → Pages → Deploy from a branch → `main` / `(root)`. Διεύθυνση: https://efinisiforou.github.io/EDUC551/week11/
