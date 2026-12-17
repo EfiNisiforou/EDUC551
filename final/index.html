@@ -44,6 +44,7 @@
   table.levels th, table.levels td { border:1px solid #ddd; padding:.4rem .9rem; }
   table.levels th { background:var(--light); }
   footer { max-width:820px; margin:2rem auto 1rem; padding:0 1rem; color:var(--grey); font-size:.9rem; }
+  .nav { margin-top:.4rem; }
   .hidden { display:none; }
 </style>
 </head>
@@ -62,7 +63,7 @@
       <li><span class="tag m">Μέτρια</span> κατανόηση και διάκριση εννοιών</li>
       <li><span class="tag d">Δύσκολη</span> εφαρμογή σε παράδειγμα και σύνδεση με τη βιβλιογραφία</li>
     </ul>
-    <p>Μετά από κάθε απάντηση εμφανίζεται σύντομη εξήγηση με την πηγή της. Δεν καταγράφονται ονόματα ούτε αποτελέσματα και μπορείτε να το επαναλάβετε όσες φορές θέλετε.</p>
+    <p>Μετά από κάθε απάντηση εμφανίζεται σύντομη εξήγηση με την πηγή της. Με τα κουμπιά «Προηγούμενη» και «Επόμενη ερώτηση» μπορείτε να μετακινείστε μπρος και πίσω και να ξαναδείτε τις απαντήσεις σας. Δεν καταγράφονται ονόματα ούτε αποτελέσματα και μπορείτε να το επαναλάβετε όσες φορές θέλετε.</p>
     <p>Το κουίζ ελέγχει βασικές έννοιες. Η τελική εξέταση περιλαμβάνει θέματα ανοικτού τύπου, γι' αυτό το κουίζ συμπληρώνει και δεν αντικαθιστά τη μελέτη των παρουσιάσεων, της βασικής βιβλιογραφίας και της δικής σας δουλειάς στο μάθημα.</p>
     <p><strong>Επιλέξτε ποιες ερωτήσεις θέλετε να απαντήσετε.</strong></p>
     <button data-level="all">Όλες οι ερωτήσεις (30)</button>
@@ -81,7 +82,10 @@
       </fieldset>
       <div id="fb" class="feedback hidden" role="status"></div>
       <button id="check" type="button" disabled>Έλεγχος απάντησης</button>
-      <button id="next" type="button" class="hidden">Επόμενη ερώτηση</button>
+      <div class="nav">
+        <button id="prev" type="button" class="secondary hidden">Προηγούμενη ερώτηση</button>
+        <button id="next" type="button" class="secondary">Επόμενη ερώτηση</button>
+      </div>
     </form>
   </section>
 
@@ -90,6 +94,7 @@
     <div class="score" id="score"></div>
     <table class="levels" id="levels" aria-label="Αποτέλεσμα ανά επίπεδο δυσκολίας"></table>
     <p id="msg"></p>
+    <button id="review" class="secondary">Έλεγχος των ερωτήσεων</button>
     <button id="again">Επιστροφή στην αρχή</button>
   </section>
 </main>
@@ -190,22 +195,26 @@ const Q = [
     a: 0, e: "Η ευθυγράμμιση στόχων και ερωτήσεων είναι το βασικό χαρακτηριστικό του εργαλείου. Ο/η εκπαιδευτικός ελέγχει και αναθεωρεί τις ερωτήσεις πριν από τη χρήση τους.", s: "Οδηγός Μελέτης EDUC-551DG, εργαλεία Εβδομάδας 12" },
 ];
 
-let i = 0, score = 0, order = [], per = {}, perm = [];
+let i = 0, order = [], perms = [], ans = [];
 const $ = id => document.getElementById(id);
 const letters = ["α", "β", "γ", "δ"];
 
+function shuffled(n) {
+  const p = [...Array(n).keys()];
+  for (let j = n - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [p[j], p[r]] = [p[r], p[j]]; }
+  return p;
+}
+
 function show() {
-  const item = Q[order[i]];
+  const item = Q[order[i]], perm = perms[i];
   $("progress").textContent = `Ερώτηση ${i + 1} από ${order.length}`;
   $("meta").innerHTML = "";
   const t = document.createElement("span"); t.className = "tag " + item.l; t.textContent = LEVEL[item.l];
   const w = document.createElement("span"); w.className = "week"; w.textContent = ` Εβδομάδα ${item.w} `;
   $("meta").appendChild(w); $("meta").appendChild(t);
-  $("barfill").style.width = `${(i / order.length) * 100}%`;
+  $("barfill").style.width = `${(ans.filter(x => x !== null).length / order.length) * 100}%`;
   $("qtext").textContent = item.q;
   $("opts").innerHTML = "";
-  perm = item.o.map((_, k) => k);
-  for (let j = perm.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [perm[j], perm[r]] = [perm[r], perm[j]]; }
   perm.map(k => item.o[k]).forEach((txt, k) => {
     const id = `o${k}`;
     const lab = document.createElement("label");
@@ -216,20 +225,17 @@ function show() {
   });
   $("opts").querySelectorAll("input").forEach(r => r.addEventListener("change", () => { $("check").disabled = false; }));
   $("fb").classList.add("hidden");
-  $("check").classList.remove("hidden"); $("check").disabled = true;
-  $("next").classList.add("hidden");
+  $("prev").classList.toggle("hidden", i === 0);
+  $("next").textContent = i === order.length - 1 ? "Εμφάνιση αποτελέσματος" : "Επόμενη ερώτηση";
+  if (ans[i] !== null) { reveal(); }
+  else { $("check").classList.remove("hidden"); $("check").disabled = true; }
   $("qtext").setAttribute("tabindex", "-1"); $("qtext").focus();
 }
 
-$("check").addEventListener("click", () => {
-  const item = Q[order[i]];
-  const sel = document.querySelector('input[name="opt"]:checked');
-  if (!sel) return;
-  const v = +sel.value, shown = perm.indexOf(item.a), ok = v === shown;
-  per[item.l].n++;
-  if (ok) { score++; per[item.l].ok++; }
+function reveal() {
+  const item = Q[order[i]], perm = perms[i], v = ans[i], shown = perm.indexOf(item.a), ok = v === shown;
   document.querySelectorAll(".opt").forEach((l, k) => {
-    l.querySelector("input").disabled = true;
+    const inp = l.querySelector("input"); inp.disabled = true; if (k === v) inp.checked = true;
     if (k === shown) l.classList.add("correct");
     else if (k === v) l.classList.add("wrong");
   });
@@ -243,13 +249,27 @@ $("check").addEventListener("click", () => {
   $("fb").appendChild(s);
   $("fb").classList.remove("hidden");
   $("check").classList.add("hidden");
-  $("next").textContent = i === order.length - 1 ? "Εμφάνιση αποτελέσματος" : "Επόμενη ερώτηση";
-  $("next").classList.remove("hidden"); $("next").focus();
+}
+
+$("check").addEventListener("click", () => {
+  const sel = document.querySelector('input[name="opt"]:checked');
+  if (!sel) return;
+  ans[i] = +sel.value;
+  reveal();
+  $("next").focus();
 });
 
+$("prev").addEventListener("click", () => { if (i > 0) { i--; show(); } });
 $("next").addEventListener("click", () => { i++; if (i < order.length) show(); else finish(); });
 
 function finish() {
+  const per = { e: { ok: 0, n: 0 }, m: { ok: 0, n: 0 }, d: { ok: 0, n: 0 } };
+  let score = 0, skipped = 0;
+  order.forEach((q, k) => {
+    const item = Q[q]; per[item.l].n++;
+    if (ans[k] === null) { skipped++; return; }
+    if (ans[k] === perms[k].indexOf(item.a)) { score++; per[item.l].ok++; }
+  });
   $("quiz").classList.add("hidden");
   $("result").classList.remove("hidden");
   $("score").textContent = `${score} / ${order.length}`;
@@ -262,21 +282,27 @@ function finish() {
     tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
   });
   const p = score / order.length;
-  $("msg").textContent = p >= 0.8
+  const base = p >= 0.8
     ? "Έχετε κατανοήσει σε μεγάλο βαθμό τις βασικές έννοιες. Για την εξέταση, ασκηθείτε στη σύνδεσή τους με τη δική σας δουλειά στο μάθημα και με σενάρια από το δικό σας εκπαιδευτικό πλαίσιο."
     : p >= 0.5
       ? "Έχετε κατανοήσει αρκετές από τις βασικές έννοιες. Επανεξετάστε στις παρουσιάσεις των αντίστοιχων εβδομάδων τα σημεία όπου οι απαντήσεις σας διέφεραν και δοκιμάστε ξανά."
       : "Προτείνουμε να μελετήσετε ξανά τις παρουσιάσεις και τη βασική βιβλιογραφία των εβδομάδων όπου δυσκολευτήκατε και να επαναλάβετε το κουίζ.";
+  $("msg").textContent = skipped ? `${base} Αφήσατε αναπάντητες ${skipped} ερωτήσεις, τις οποίες μπορείτε να δείτε με το κουμπί «Έλεγχος των ερωτήσεων».` : base;
   $("again").focus();
 }
 
 function start(level) {
   order = Q.map((_, k) => k).filter(k => level === "all" || Q[k].l === level);
-  i = 0; score = 0; per = { e: { ok: 0, n: 0 }, m: { ok: 0, n: 0 }, d: { ok: 0, n: 0 } };
+  perms = order.map(k => shuffled(Q[k].o.length));
+  ans = order.map(() => null);
+  i = 0;
   $("intro").classList.add("hidden"); $("result").classList.add("hidden");
   $("quiz").classList.remove("hidden");
   show();
 }
+$("review").addEventListener("click", () => {
+  i = 0; $("result").classList.add("hidden"); $("quiz").classList.remove("hidden"); show();
+});
 document.querySelectorAll("#intro button").forEach(b => b.addEventListener("click", () => start(b.dataset.level)));
 $("again").addEventListener("click", () => { $("result").classList.add("hidden"); $("intro").classList.remove("hidden"); });
 </script>
